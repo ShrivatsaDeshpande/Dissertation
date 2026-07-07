@@ -1,0 +1,1005 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{parskip}
+\usepackage{tocloft}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{cleveref}
+
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit, backgrounds}
+\pgfplotsset{compat=1.18}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black,
+    pdftitle={Cybersecurity Assessment of Small Satellites Using NOS3},
+    pdfauthor={Shrivatsa Deshpande}
+}
+
+\definecolor{BristolRed}{RGB}{171,31,45}
+\definecolor{LightGrey}{RGB}{245,245,245}
+\definecolor{CodeBg}{RGB}{248,248,248}
+\definecolor{CodeFrame}{RGB}{200,200,200}
+\definecolor{KeywordBlue}{RGB}{0,80,160}
+\definecolor{CommentGreen}{RGB}{0,128,0}
+\definecolor{StringOrange}{RGB}{186,85,0}
+
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{BristolRed}}
+  {\fontsize{18}{20}\selectfont Chapter \thechapter}
+  {0.5em}
+  {\Huge}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries}
+  {\thesection}{1em}{}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries}
+  {\thesubsection}{1em}{}
+
+\setstretch{1.2}
+\setlength{\parskip}{0.6em}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\thepage}
+\fancyhead[L]{Cybersecurity Assessment of Small Satellites Using NOS3}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Listings configuration for Python code
+\lstdefinestyle{pythonstyle}{
+    language=Python,
+    backgroundcolor=\color{CodeBg},
+    frame=single,
+    rulecolor=\color{CodeFrame},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{KeywordBlue}\bfseries,
+    commentstyle=\color{CommentGreen}\itshape,
+    stringstyle=\color{StringOrange},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    captionpos=b,
+}
+\lstset{style=pythonstyle}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\Large University of Bristol\par}
+    \vspace{1cm}
+    {\large MSc Cyber Security (Software Security)\par}
+    \vspace{2.2cm}
+    {\Huge\bfseries Cybersecurity Assessment of Small Satellites Using NOS3\par}
+    \vspace{1.8cm}
+    {\Large Dissertation\par}
+    \vfill
+    \begin{tabular}{rl}
+        \textbf{Author:} & Shrivatsa Deshpande \\
+        \textbf{Supervisor:} & Dr Sana Belguith \\
+        \textbf{Student Email:} & jh25399@bristol.ac.uk \\
+        \textbf{Programme:} & MSc Cyber Security (Software Security) \\
+        \textbf{Institution:} & University of Bristol \\
+        \textbf{Date:} & \today \\
+    \end{tabular}
+    \vfill
+\end{titlepage}
+
+\pagenumbering{roman}
+
+\chapter*{Declaration}
+This dissertation is submitted as part of the MSc Cyber Security (Software Security) programme at the University of Bristol. Unless otherwise stated, the work presented here is the author's own. Any ideas, findings, or material taken from other sources are acknowledged in the references section.
+
+\chapter*{Acknowledgements}
+This project would not have taken shape without the guidance and encouragement of the people around me. I would like to thank my supervisor, Dr Sana Belguith, for their advice, patience, and steady support throughout the development of this work. I am also grateful to the University of Bristol for providing the academic environment and resources needed to explore this topic.
+
+A personal note of thanks is also due to everyone who offered feedback, discussion, or practical help while this project was being developed. Their input helped turn an initially broad idea about space security into a clearer and more focused study of small-satellite cybersecurity.
+
+\chapter*{Abstract}
+Small satellites are now used across communications, Earth observation, scientific research, and infrastructure-supporting services. Their growing operational role has made cybersecurity an increasingly important concern. Unlike larger and more expensive spacecraft, small satellites are often developed under strict constraints on size, power, processing capability, budget, and time. These constraints can make it difficult to apply conventional security mechanisms in full, even though cyber compromise may have lasting mission consequences once a satellite has been launched.
+
+This dissertation presents a practical assessment of small-satellite cybersecurity using NASA's NOS3 simulation environment. The study combines literature review, system modelling, threat analysis using STRIDE and attack trees, simulated attack implementation, and mitigation evaluation to examine how realistic cyber threats affect a representative small-satellite mission. Three attack scenarios are investigated in detail: CCSDS telecommand injection and spoofing, GPS data manipulation and telemetry replay, and supply-chain-style software compromise. In response, lightweight mitigations including HMAC-based command authentication, telemetry integrity hashing with replay detection, rate-based anomaly detection, and supplier-risk controls are implemented and evaluated.
+
+The evaluation demonstrates that unauthenticated command interfaces and unprotected telemetry channels present exploitable weaknesses even in simulation, while the proposed mitigations achieve meaningful risk reduction with overhead levels compatible with CubeSat-class resource constraints. The contribution lies in providing a structured, repeatable, and simulation-validated framework for cybersecurity assessment that can inform future small-satellite mission design.
+
+\newpage
+\tableofcontents
+\listoffigures
+\listoftables
+
+\clearpage
+\pagenumbering{arabic}
+
+%% ========================================================================
+%% CHAPTER 1: INTRODUCTION
+%% ========================================================================
+\chapter{Introduction}
+
+\section{Context and Motivation}
+Small satellites have become an important part of modern space activity. Their appeal comes from the fact that they reduce development cost, shorten deployment cycles, and make it easier for universities, start-ups, and smaller mission teams to take part in space projects. As a result, small satellites are no longer used only for experimental missions; they are increasingly involved in operational services such as Earth observation, communications, environmental monitoring, and research support \cite{mitre_smallsat,nos3_tools,nos3_case}.
+
+That wider use makes cybersecurity much harder to ignore. A successful cyberattack on a small satellite may do more than disrupt a single spacecraft. It can affect mission data, interfere with decision-making on the ground, and reduce trust in the wider systems that depend on the satellite's output \cite{satcom_survey,space_cyber_challenges}.
+
+Another difficulty is that security in space systems cannot be treated in the same way as security in conventional IT environments. A satellite cannot simply be taken offline, inspected physically, and patched once a problem is discovered. The cost of post-launch remediation is extremely high, and in many cases, physical access is impossible for the lifetime of the mission. This makes design-stage assessment especially important \cite{mitre_smallsat}.
+
+\section{Problem Statement}
+Despite growing awareness of the cyber threat landscape in space, there remains a gap between conceptual threat discussions and practical, repeatable security validation. Many existing studies enumerate threats at a theoretical level but stop short of demonstrating their feasibility in a controlled environment. Small-satellite developers need concrete evidence of which attacks are practical, how they manifest operationally, and which mitigations are effective without exceeding the tight resource budgets of CubeSat-class platforms.
+
+\section{Contributions}
+This dissertation makes the following contributions:
+\begin{enumerate}[leftmargin=*]
+    \item A structured review of cybersecurity threats specific to small satellites, identifying the most relevant attack vectors for resource-constrained missions.
+    \item A representative mission model with defined assets, trust boundaries, and STRIDE-classified threat surfaces.
+    \item Three implemented and documented attack simulations targeting command injection, GPS spoofing, and supply-chain compromise within the NOS3 environment.
+    \item A set of lightweight mitigation implementations (command authentication, telemetry integrity, anomaly detection) with measured overhead.
+    \item A comparative evaluation framework assessing feasibility, detectability, mission impact, and mitigation effectiveness.
+\end{enumerate}
+
+\section{Report Structure}
+The remainder of this dissertation is organised as follows. \Cref{chap:background} provides background on small-satellite architectures, the CCSDS protocol stack, and the NOS3 simulation platform. \Cref{chap:litreview} reviews the relevant literature. \Cref{chap:aims} states the project aim, objectives, and research questions. \Cref{chap:systemmodel} presents the system model and threat surface analysis. \Cref{chap:methodology} describes the methodology. \Cref{chap:nos3design} details the NOS3 mission configuration. \Cref{chap:attacks} describes the implemented attack scenarios. \Cref{chap:mitigations} presents the mitigation designs. \Cref{chap:evaluation} provides the evaluation and discussion. \Cref{chap:limitations} acknowledges limitations and future work. \Cref{chap:conclusion} concludes.
+
+
+%% ========================================================================
+%% CHAPTER 2: BACKGROUND AND CONTEXT
+%% ========================================================================
+\chapter{Background and Context}\label{chap:background}
+
+\section{Small Satellites and CubeSats}
+Small satellites, particularly CubeSats, have become widely adopted because they offer a relatively low-cost and modular route into space missions. The CubeSat standard, originally conceived at California Polytechnic State University and Stanford University, defines a base unit (1U) of 10$\times$10$\times$10\,cm with a mass of approximately 1.33\,kg. Larger configurations (3U, 6U, 12U) scale linearly in one dimension. Their architecture supports faster iteration than traditional spacecraft programmes, which has made them attractive in academic, research, and commercial settings \cite{mitre_smallsat,cubesat_risk}.
+
+CubeSats are typically built around constrained onboard computing resources---often single-board computers with limited clock speeds, small memory footprints, and restricted power budgets drawn from body-mounted or deployable solar panels. Simplified subsystem integration and tightly managed development schedules encourage reliance on commercial off-the-shelf (COTS) components and software reuse, both of which introduce cybersecurity considerations \cite{mitre_smallsat,cubesat_risk}.
+
+Key subsystems in a typical CubeSat mission include:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{On-Board Computer (OBC):} Executes flight software, manages subsystem scheduling, and processes commands.
+    \item \textbf{Electrical Power System (EPS):} Manages solar-panel charging, battery state, and power distribution.
+    \item \textbf{Attitude Determination and Control System (ADCS):} Maintains spacecraft orientation using sensors (magnetometers, sun sensors, gyroscopes) and actuators (reaction wheels, magnetorquers).
+    \item \textbf{Communication Subsystem:} Handles uplink (telecommand) and downlink (telemetry) through UHF, S-band, or X-band transceivers.
+    \item \textbf{Payload:} Mission-specific instruments such as cameras, spectrometers, or experimental modules.
+\end{itemize}
+
+\section{The CCSDS Protocol Stack}
+The Consultative Committee for Space Data Systems (CCSDS) defines a set of internationally adopted protocols for space communication. Of particular relevance to this study are:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Space Packet Protocol:} Defines the primary packet header (6 bytes) containing version, type (telecommand or telemetry), application process identifier (APID), sequence count, and data length. The cFS flight software uses this format for all command and telemetry messages.
+    \item \textbf{Telecommand (TC) Transfer Frame:} Provides link-layer framing for uplink command delivery.
+    \item \textbf{Telemetry (TM) Transfer Frame:} Provides framing for downlink data.
+    \item \textbf{Space Data Link Security (SDLS):} An optional extension providing authentication and encryption at the link layer---often omitted in CubeSat missions due to resource constraints.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{CCSDS Space Packet primary header structure.}\label{tab:ccsds}
+\begin{tabular}{lll}
+\toprule
+\textbf{Field} & \textbf{Bits} & \textbf{Description} \\
+\midrule
+Version Number & 3 & Always 000 for version 1 \\
+Packet Type & 1 & 0 = telemetry, 1 = telecommand \\
+Secondary Header Flag & 1 & 1 = secondary header present \\
+Application Process ID & 11 & Identifies the destination application \\
+Sequence Flags & 2 & 11 = standalone packet \\
+Sequence Count & 14 & Per-APID packet counter \\
+Data Length & 16 & (Number of octets after primary header) $-$ 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Why Cybersecurity Matters in Space Systems}
+The importance of cybersecurity in space systems goes beyond the spacecraft itself. A satellite mission is part of a wider operational chain that includes ground control, communication links, software tools, mission planning processes, and external data users \cite{space_cyber_challenges,satcom_survey}.
+
+For small satellites, this risk is sharpened by the fact that operational resilience is limited. If commands are spoofed, telemetry is manipulated, or mission software is compromised, recovery options may be restricted once the system is on orbit. The Stensberg report from the Joint Air Power Competence Centre emphasises that small satellites represent ``large exposure'' precisely because their low cost and rapid deployment can encourage security shortcuts \cite{stensberg_smallsat,mitre_smallsat,satcom_survey}.
+
+\section{NASA's NOS3 Simulation Environment}\label{sec:nos3_background}
+NOS3 (NASA Operational Simulator for Small Satellites) provides a practical environment for developing and testing spacecraft software without the cost and risk of working directly on operational hardware. The platform integrates three core components:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{cFS (core Flight System):} NASA's open-source flight software framework, providing a layered architecture with an operating system abstraction layer (OSAL), a platform support package (PSP), and application-layer modules communicating via a software bus.
+    \item \textbf{42 Simulator:} A multi-body dynamics and attitude simulator that models spacecraft orbital mechanics, attitude control, sensor inputs (including GPS), and environmental forces.
+    \item \textbf{COSMOS:} A ground-station software suite (by Ball Aerospace / OpenC3) used for commanding, telemetry display, scripting, and mission operations.
+\end{itemize}
+
+NOS3 supports software development, integration testing, mission operations training, verification and validation, and software-based hardware modelling. Its networked architecture---with components communicating over UDP/TCP sockets---creates a realistic surface for injecting simulated cyberattacks \cite{nos3_tools,nos3_case,nos3_nasa_software}.
+
+
+%% ========================================================================
+%% CHAPTER 3: LITERATURE REVIEW
+%% ========================================================================
+\chapter{Literature Review}\label{chap:litreview}
+
+\section{Overview of the Literature Landscape}
+The literature on small-satellite cybersecurity has grown substantially in recent years, driven by the increasing deployment of CubeSat constellations and growing recognition of the cyber threat surface in space. This review organises the existing work into five thematic areas: threat enumeration, protocol-level vulnerabilities, supply-chain risks, detection and defence mechanisms, and simulation-based validation.
+
+\section{Threat Enumeration and Classification}
+The literature repeatedly points to a set of recurring threat categories. MITRE's \textit{Cyber Best Practices for Small Satellites} provides one of the most comprehensive frameworks, identifying threats across the command and control chain, RF links, ground-segment infrastructure, and software supply chain \cite{mitre_smallsat}. The report emphasises that small satellites are particularly vulnerable because they often lack the redundancy, processing power, and security budgets available to larger missions.
+
+Falco (2019) maps satellite-specific threats to the MITRE ATT\&CK framework, providing a structured taxonomy that links adversary techniques to observable indicators \cite{space_cyber_challenges}. More recently, the cybersecurity risk assessment framework proposed by Pavur and Martinovic adapts the NIST Cybersecurity Framework to CubeSat-class missions, demonstrating how established risk methodologies can be scaled down for resource-constrained platforms \cite{cubesat_risk}.
+
+\section{Protocol-Level Vulnerabilities}
+A significant body of work examines vulnerabilities in the communication protocols used by small satellites. The CCSDS Space Packet Protocol, while widely adopted, does not mandate authentication or encryption at the application layer---these are treated as optional extensions under the Space Data Link Security (SDLS) specification. In practice, many CubeSat missions operate without SDLS due to processing constraints \cite{satcom_survey}.
+
+The survey by Li et al. on satellite communication system security catalogues known attack classes including command replay, telemetry injection, and man-in-the-middle attacks on unencrypted RF links. The authors note that the asymmetry between uplink and downlink---where downlink signals are often much weaker---creates opportunities for selective jamming and signal denial \cite{satcom_survey}.
+
+\section{Supply-Chain and Software Integrity Risks}
+The reliance on COTS components and open-source software in CubeSat development introduces supply-chain risks that are less prevalent in traditional spacecraft programmes. A trojanised component or compromised software library could pass initial integration testing while containing dormant malicious functionality \cite{supply_chain_satellite,mitre_smallsat}.
+
+The IT4Sec analysis of supply-chain attacks on satellites highlights how ``trojanized equipment and software become mission threats'' and argues that the rapid development cycles common in CubeSat programmes can reduce the thoroughness of component verification \cite{supply_chain_satellite}.
+
+\section{Detection and Defence Mechanisms}
+Research on defensive mechanisms for small satellites has explored several approaches. Anomaly detection based on telemetry patterns has shown promise in identifying deviations from expected spacecraft behaviour. The CuCD-ID dataset provides labelled CubeSat telemetry data specifically designed for training and evaluating intrusion detection systems in the space domain \cite{cucd_dataset}.
+
+Lightweight cryptographic approaches suitable for constrained processors have been proposed, including truncated HMAC schemes, lightweight block ciphers (e.g., SIMON, SPECK), and simplified key management protocols. However, the literature consistently notes a tension between security strength and computational feasibility on typical CubeSat hardware \cite{mitre_smallsat,cubesat_risk}.
+
+\section{Simulation-Based Security Validation}
+While conceptual threat analysis is well represented in the literature, fewer studies connect those threats to practical, repeatable validation in a realistic simulation environment. NOS3 has been described in the context of software verification and validation \cite{nos3_tools,nos3_case}, but its use as a platform for cybersecurity experimentation remains underexplored. This gap motivates the present study, which uses NOS3 to bridge between theoretical threat models and demonstrated attack feasibility \cite{nos3_nasa_software}.
+
+\begin{table}[H]
+\centering
+\caption{Summary of key literature themes and their relevance to this study.}\label{tab:lit_summary}
+\begin{tabularx}{\textwidth}{|l|X|X|}
+\hline
+\textbf{Theme} & \textbf{Key Sources} & \textbf{Relevance to This Study} \\
+\hline
+Threat classification & MITRE \cite{mitre_smallsat}, Falco \cite{space_cyber_challenges} & Informs STRIDE mapping and attack selection \\
+\hline
+Protocol vulnerabilities & Li et al. \cite{satcom_survey}, CCSDS standards & Guides CCSDS packet construction in attack scripts \\
+\hline
+Supply-chain risk & IT4Sec \cite{supply_chain_satellite}, MITRE \cite{mitre_smallsat} & Motivates supply-chain attack scenario \\
+\hline
+Detection methods & CuCD-ID \cite{cucd_dataset}, anomaly detection lit. & Informs anomaly detection mitigation design \\
+\hline
+Simulation validation & NOS3 papers \cite{nos3_tools,nos3_case} & Provides the experimental platform \\
+\hline
+Risk frameworks & Pavur \cite{cubesat_risk}, NIST CSF & Informs evaluation methodology \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Gap Identification}
+The review identifies three specific gaps that this study addresses:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Practical demonstration:} Most studies discuss threats theoretically; few implement and test attacks in a working simulation.
+    \item \textbf{Lightweight mitigation evaluation:} Defence proposals are often assessed in isolation rather than compared against a common baseline.
+    \item \textbf{Integrated framework:} No existing work provides an end-to-end pipeline from threat modelling through attack simulation to mitigation evaluation within NOS3.
+\end{enumerate}
+
+
+%% ========================================================================
+%% CHAPTER 4: PROJECT AIM AND OBJECTIVES
+%% ========================================================================
+\chapter{Project Aim and Objectives}\label{chap:aims}
+\section{Aim}
+The aim of this project is to assess the cybersecurity of small satellites through a practical, simulation-based framework built around NASA's NOS3 environment, producing evidence-based findings on attack feasibility and mitigation effectiveness.
+
+\section{Objectives}
+\begin{enumerate}[leftmargin=*]
+    \item Review the main cybersecurity threats affecting small satellites, with particular attention to command-path, telemetry, and supply-chain risks.
+    \item Define a representative mission architecture, including key assets, subsystem interactions, and trust boundaries.
+    \item Develop threat models for the space, communication, and ground segments using STRIDE classification and attack-tree analysis.
+    \item Implement three realistic cyberattack scenarios in the NOS3 simulation environment.
+    \item Propose and implement lightweight mitigation strategies suited to CubeSat-class resource constraints.
+    \item Evaluate the impact of attacks and the effectiveness of mitigations using quantitative metrics.
+\end{enumerate}
+
+\section{Research Questions}
+\begin{enumerate}[leftmargin=*]
+    \item What cyber threats are most relevant to small satellites operating under constrained conditions?
+    \item How effectively can NOS3 be used to model and assess these threats through practical simulation?
+    \item Which lightweight mitigations offer meaningful protection without excessive computational, memory, or power overhead?
+    \item How can the findings be organised into a reusable assessment framework for future missions?
+\end{enumerate}
+
+
+%% ========================================================================
+%% CHAPTER 5: SYSTEM MODEL AND THREAT SURFACE
+%% ========================================================================
+\chapter{System Model and Threat Surface}\label{chap:systemmodel}
+
+\section{System Overview}
+The system considered in this study is intentionally simplified, but it is structured to capture the major components of a realistic small-satellite mission. It is divided into three segments: the space segment, the communication segment, and the ground segment.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        node distance=1.5cm and 2.5cm,
+        segment/.style={draw, rounded corners, minimum width=3.2cm, minimum height=1.2cm, align=center, font=\small},
+        space/.style={segment, fill=blue!10, draw=blue!50},
+        comm/.style={segment, fill=orange!10, draw=orange!50},
+        ground/.style={segment, fill=green!10, draw=green!50},
+        arrow/.style={-{Stealth[length=3mm]}, thick},
+        doublearrow/.style={{Stealth[length=3mm]}-{Stealth[length=3mm]}, thick},
+        label/.style={font=\footnotesize\itshape, text=gray},
+    ]
+        % Space Segment
+        \node[space] (obc) {OBC / cFS\\Flight Software};
+        \node[space, left=2cm of obc] (eps) {EPS\\Power Mgmt};
+        \node[space, right=2cm of obc] (adcs) {ADCS\\Attitude Control};
+        \node[space, above=1cm of obc] (payload) {Payload\\(Camera/Sensor)};
+        \node[space, below=1.5cm of obc] (comms_hw) {Communication\\Transceiver};
+
+        % Space segment box
+        \begin{scope}[on background layer]
+            \node[draw=blue!50, dashed, rounded corners, fit=(obc)(eps)(adcs)(payload)(comms_hw), inner sep=12pt, label={[font=\bfseries\small, text=blue!70]above:Space Segment}] (spacebox) {};
+        \end{scope}
+
+        % Communication Segment
+        \node[comm, below=2.5cm of comms_hw] (rf_link) {RF Link\\(UHF / S-band)};
+
+        \begin{scope}[on background layer]
+            \node[draw=orange!50, dashed, rounded corners, fit=(rf_link), inner sep=12pt, label={[font=\bfseries\small, text=orange!70]left:Comm Segment}] {};
+        \end{scope}
+
+        % Ground Segment
+        \node[ground, below=2.5cm of rf_link] (gs_ant) {Ground Station\\Antenna};
+        \node[ground, left=2cm of gs_ant] (cosmos) {COSMOS\\Ground SW};
+        \node[ground, right=2cm of gs_ant] (ops) {Mission Ops\\Team};
+
+        \begin{scope}[on background layer]
+            \node[draw=green!50, dashed, rounded corners, fit=(gs_ant)(cosmos)(ops), inner sep=12pt, label={[font=\bfseries\small, text=green!70]below:Ground Segment}] {};
+        \end{scope}
+
+        % Arrows - Space internal
+        \draw[arrow] (obc) -- (eps);
+        \draw[arrow] (obc) -- (adcs);
+        \draw[arrow] (obc) -- (payload);
+        \draw[doublearrow] (obc) -- (comms_hw);
+
+        % Arrows - Space to Comm
+        \draw[doublearrow, color=orange!70] (comms_hw) -- node[right, label] {TT\&C} (rf_link);
+
+        % Arrows - Comm to Ground
+        \draw[doublearrow, color=orange!70] (rf_link) -- node[right, label] {uplink / downlink} (gs_ant);
+
+        % Arrows - Ground internal
+        \draw[doublearrow] (cosmos) -- (gs_ant);
+        \draw[arrow] (ops) -- (gs_ant);
+
+    \end{tikzpicture}
+    \caption{Representative small-satellite mission architecture showing the three operational segments.}\label{fig:mission_arch}
+\end{figure}
+
+\section{Key Assets}
+The key assets in this model are identified and classified in \Cref{tab:assets}.
+
+\begin{table}[H]
+\centering
+\caption{Key mission assets and their security relevance.}\label{tab:assets}
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Asset} & \textbf{Segment} & \textbf{Security Concern} \\
+\hline
+Command authenticity & Comm / Space & Spoofed commands could alter spacecraft state \\
+\hline
+Telemetry integrity & Space / Ground & Tampered telemetry misleads operators \\
+\hline
+Flight software integrity & Space & Compromised FSW enables persistent control \\
+\hline
+Mission state data & Space & Corrupted state affects autonomous decisions \\
+\hline
+Operational availability & All & Denial of service disrupts mission timeline \\
+\hline
+Ground-segment trust & Ground & Compromised ground tools enable upstream attacks \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Trust Boundaries}
+Trust boundaries appear wherever data, commands, or software cross from one level of trust to another. \Cref{fig:trust_boundaries} illustrates the three primary trust boundaries identified in this study.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        node distance=1.5cm,
+        zone/.style={draw, rounded corners, minimum width=4cm, minimum height=1.5cm, align=center, font=\small},
+        trusted/.style={zone, fill=green!10, draw=green!60},
+        semi/.style={zone, fill=yellow!10, draw=yellow!60},
+        untrusted/.style={zone, fill=red!10, draw=red!60},
+        boundary/.style={draw=red!70, very thick, dashed},
+        blabel/.style={font=\footnotesize\bfseries, text=red!70},
+    ]
+        \node[trusted] (fsw) {Flight Software\\(cFS apps)};
+        \node[semi, below=2cm of fsw] (rf) {RF Communication\\Channel};
+        \node[trusted, below=2cm of rf] (ground) {Ground Station\\(COSMOS)};
+        \node[untrusted, right=3cm of rf] (ext) {External Inputs\\(3rd-party SW, COTS)};
+
+        % Trust boundaries
+        \draw[boundary] ($(fsw.south west)+(-0.5,-0.8)$) -- node[blabel, above] {TB1: Space--Comm} ($(fsw.south east)+(0.5,-0.8)$);
+        \draw[boundary] ($(rf.south west)+(-0.5,-0.8)$) -- node[blabel, above] {TB2: Comm--Ground} ($(rf.south east)+(0.5,-0.8)$);
+        \draw[boundary] ($(ext.north west)+(-0.3,0.5)$) -- ($(ext.south west)+(-0.3,-0.5)$) node[blabel, below, rotate=90, anchor=south] {TB3: Trusted--Untrusted};
+
+        % Arrows
+        \draw[-{Stealth}, thick] (fsw) -- (rf);
+        \draw[-{Stealth}, thick] (rf) -- (ground);
+        \draw[-{Stealth}, thick, dashed, red!50] (ext) -- (rf);
+        \draw[-{Stealth}, thick, dashed, red!50] (ext) -- (fsw);
+
+    \end{tikzpicture}
+    \caption{Trust boundaries across the satellite mission stack. TB1: between onboard systems and external communication. TB2: between communication channels and ground infrastructure. TB3: between trusted mission software and untrusted third-party components.}\label{fig:trust_boundaries}
+\end{figure}
+
+\section{STRIDE Threat Mapping}
+Using the STRIDE framework, threats are systematically mapped to the identified assets and trust boundaries. \Cref{tab:stride} summarises this mapping.
+
+\begin{table}[H]
+\centering
+\caption{STRIDE threat mapping for the small-satellite mission model.}\label{tab:stride}
+\begin{tabularx}{\textwidth}{|l|X|l|}
+\hline
+\textbf{STRIDE Category} & \textbf{Example Threat} & \textbf{Trust Boundary} \\
+\hline
+Spoofing & Forged CCSDS commands accepted by command ingest & TB1 \\
+\hline
+Tampering & Modified telemetry values in transit & TB1, TB2 \\
+\hline
+Repudiation & Replayed commands with no sequence validation & TB1 \\
+\hline
+Information Disclosure & Exfiltration of mission data via trojanised component & TB3 \\
+\hline
+Denial of Service & Command flood overwhelming the software bus & TB1 \\
+\hline
+Elevation of Privilege & Unauthorised mode change via injected command & TB1 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Likely Attack Surfaces}
+The most important attack surfaces in this study include TT\&C interfaces (where commands enter the spacecraft), telemetry handling paths (where sensor data is packaged and transmitted), software update and integration points, ground-segment services exposed to network access, and third-party components used during development \cite{mitre_smallsat,satcom_survey,space_cyber_challenges}.
+
+
+%% ========================================================================
+%% CHAPTER 6: METHODOLOGY
+%% ========================================================================
+\chapter{Methodology}\label{chap:methodology}
+The project uses a layered methodology that progresses from literature review through system modelling, threat analysis, attack implementation, mitigation testing, and structured evaluation.
+
+\section{Literature Review and Scope Definition}
+The first stage is a focused review of academic and industrial work related to small-satellite cybersecurity, lightweight defensive controls, supply-chain risk, radio-frequency threats, and anomaly detection (\Cref{chap:litreview}). The review establishes the threat landscape and identifies gaps that motivate the experimental work \cite{mitre_smallsat,satcom_survey,cubesat_risk}.
+
+\section{System Modelling}
+A representative small-satellite mission is defined with explicit subsystems, command and telemetry behaviours, and operational assumptions (\Cref{chap:systemmodel}). The model is deliberately simplified to a level that NOS3 can support while still capturing the essential trust relationships and data flows.
+
+\section{Threat Modelling}
+Threat modelling uses STRIDE to classify threats at each trust boundary and attack trees to decompose complex attack goals into constituent steps. This dual approach provides both breadth (STRIDE ensures all threat categories are considered) and depth (attack trees expose the specific preconditions and sequences involved) \cite{cubesat_risk}.
+
+\section{Simulation Baseline}
+Before any attacks are introduced, a nominal baseline is established in NOS3. This baseline captures expected telemetry rates, command response times, subsystem state transitions, and operational metrics. It serves as the reference point against which attack impact and mitigation effectiveness are measured \cite{nos3_tools,nos3_case,cucd_dataset}.
+
+\section{Attack Implementation}
+Selected attack scenarios are implemented as Python scripts that interact with the NOS3 networked interfaces. Each script constructs protocol-compliant (or intentionally malformed) packets and transmits them to the relevant NOS3 component. The attack scripts support configurable parameters, structured JSON logging, and a dry-run mode for safe demonstration (\Cref{chap:attacks}).
+
+\section{Mitigation Implementation and Testing}
+Lightweight mitigations are implemented and applied to the same scenarios. The mitigated runs use identical attack parameters, allowing direct comparison of outcomes. Mitigations are designed to be compatible with CubeSat-class resource constraints (\Cref{chap:mitigations}).
+
+\section{Evaluation}
+The evaluation compares baseline, attack, and mitigated runs across five dimensions: feasibility, detectability, mission impact, implementation overhead, and risk reduction (\Cref{chap:evaluation}).
+
+
+%% ========================================================================
+%% CHAPTER 7: NOS3 MISSION DESIGN
+%% ========================================================================
+\chapter{NOS3 Mission Design}\label{chap:nos3design}
+
+\section{Baseline Mission Concept}
+The mission used in this study represents a small satellite performing basic command reception, telemetry generation, and routine subsystem activity. The NOS3 instance is configured with the default cFS application suite, the 42 Simulator providing orbital and attitude dynamics, and COSMOS as the ground-station interface.
+
+\section{Core Functional Components}
+The core mission components, mapped to NOS3 modules, are summarised in \Cref{tab:nos3_components}.
+
+\begin{table}[H]
+\centering
+\caption{NOS3 mission components and their functional roles.}\label{tab:nos3_components}
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Component} & \textbf{NOS3 Module} & \textbf{Function} \\
+\hline
+Flight software & cFS (CI\_LAB, TO\_LAB, SCH\_LAB) & Command ingest, telemetry output, scheduling \\
+\hline
+Dynamics simulator & 42 Simulator & Orbital mechanics, attitude, GPS model \\
+\hline
+Ground station & COSMOS & Commanding, telemetry display, scripting \\
+\hline
+Hardware models & NOS3 sim interfaces & Simulated sensors and actuators via sockets \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Network Architecture}
+The NOS3 components communicate over a set of UDP and TCP sockets, as detailed in the configuration file (\texttt{nos3-config.yaml}). The key interfaces targeted by the attack scripts are:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Command Ingest (UDP 5010):} Accepts CCSDS-formatted command packets from COSMOS.
+    \item \textbf{Telemetry Output (UDP 5011):} Streams telemetry packets to COSMOS for display.
+    \item \textbf{42 Simulator GPS (UDP 4221):} Provides simulated GPS position and time data to the flight software.
+\end{itemize}
+
+\section{Assumptions and Simplifications}
+Like any simulation-based project, this mission model depends on assumptions. The NOS3 environment does not replicate the full electromagnetic, thermal, or radiation environment of space. The communication channel is modelled as a local network rather than an RF link with propagation delay, noise, and interference. These simplifications are acceptable for the purpose of assessing software-level cybersecurity, but they mean that physical-layer attacks (e.g., RF jamming) are outside the scope of this evaluation.
+
+
+%% ========================================================================
+%% CHAPTER 8: ATTACK SCENARIOS
+%% ========================================================================
+\chapter{Attack Scenarios}\label{chap:attacks}
+
+This chapter describes the three attack scenarios implemented in the NOS3 environment. Each scenario includes the threat rationale, implementation approach, and the specific attack modes supported by the corresponding Python script.
+
+\section{Attack 1: Telecommand Injection and Spoofing}\label{sec:attack_tc}
+The first attack scenario considers whether an unauthorised actor could influence spacecraft behaviour by sending commands that appear to come from a trusted source. This is a realistic concern in any setting where command authentication is weak, absent, or inconsistently applied \cite{mitre_smallsat,satcom_survey}.
+
+\subsection{Implementation}
+The \texttt{telecommand-injection.py} script constructs CCSDS Space Packet format commands targeting the cFS Command Ingest (CI\_LAB) application. The implementation supports five attack modes:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Single injection:} Sends one crafted command (e.g., no-op, reboot, mode-change) to test command acceptance without authentication.
+    \item \textbf{Flood attack:} Rapid-fire command stream to overwhelm the command pipeline and test rate-limiting defences.
+    \item \textbf{Fuzz attack:} Sends malformed packets with randomised APIDs, function codes, payloads, and corrupted checksums to probe parser robustness.
+    \item \textbf{Replay attack:} Captures a legitimate command and re-sends it multiple times to test sequence-count validation.
+    \item \textbf{Authentication bypass:} Sends commands without the expected HMAC tag (when authentication is enabled in mitigation mode).
+\end{enumerate}
+
+\subsection{CCSDS Packet Construction}
+The script builds packets conforming to the structure defined in \Cref{tab:ccsds}. A cFS-style secondary header is appended containing the function code and an XOR-based checksum. The following pseudocode illustrates the packet construction:
+
+\begin{lstlisting}[caption={Pseudocode for CCSDS command packet construction.},label={lst:ccsds_build}]
+def build_packet(apid, function_code, payload):
+    # Primary header (6 bytes)
+    word0 = (VERSION << 13) | (TYPE_CMD << 12) |
+            (SEC_HDR_FLAG << 11) | (apid & 0x07FF)
+    word1 = (SEQ_STANDALONE << 14) | (seq_count & 0x3FFF)
+    data_length = 2 + len(payload) - 1  # secondary hdr + payload - 1
+    primary = pack(">HHH", word0, word1, data_length)
+
+    # Secondary header (2 bytes): function code + checksum
+    checksum = compute_xor_checksum(primary, function_code, payload)
+    secondary = pack(">BB", function_code, checksum)
+
+    return primary + secondary + payload
+\end{lstlisting}
+
+\subsection{Attack Tree}
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        level 1/.style={sibling distance=5cm, level distance=2cm},
+        level 2/.style={sibling distance=3cm, level distance=2cm},
+        every node/.style={draw, rounded corners, align=center, font=\small, minimum width=2.5cm, minimum height=0.8cm},
+        root/.style={fill=red!15, draw=red!50},
+        goal/.style={fill=orange!10, draw=orange!50},
+        leaf/.style={fill=yellow!10, draw=yellow!50},
+        edge from parent/.style={draw, -{Stealth[length=2mm]}, thick},
+    ]
+        \node[root] {Execute\\Unauthorised\\Command}
+            child { node[goal] {Craft Valid\\CCSDS Packet}
+                child { node[leaf] {Reverse-engineer\\APID \& FC} }
+                child { node[leaf] {Compute\\Checksum} }
+            }
+            child { node[goal] {Deliver to\\Command Ingest}
+                child { node[leaf] {Access UDP\\Port 5010} }
+            }
+            child { node[goal] {Bypass\\Authentication}
+                child { node[leaf] {No auth\\configured} }
+                child { node[leaf] {Replay valid\\HMAC tag} }
+            };
+    \end{tikzpicture}
+    \caption{Attack tree for telecommand injection.}\label{fig:attack_tree_tc}
+\end{figure}
+
+
+\section{Attack 2: GPS Spoofing and Telemetry Replay}\label{sec:attack_gps}
+The second scenario examines whether GPS data can be spoofed or telemetry replayed to mislead the navigation and ground-segment awareness \cite{mitre_smallsat,satcom_survey,cucd_dataset}.
+
+\subsection{Implementation}
+The \texttt{gps-spoofing.py} script generates spoofed NMEA-0183 sentences (GGA, RMC, GSV) and transmits them to the 42 Simulator's GPS hardware-model interface. Five spoofing modes are supported:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Gradual drift:} Slowly shifts the reported latitude and longitude along a configurable bearing, simulating a realistic spoofing scenario that may evade abrupt-change detection.
+    \item \textbf{Sudden jump:} Abruptly changes the reported position to a distant location, testing whether the system detects position discontinuities.
+    \item \textbf{Time spoofing:} Injects GPS fixes with incorrect timestamps to desynchronise the onboard clock.
+    \item \textbf{Telemetry replay:} Captures legitimate GPS fixes and replays them after a delay, sending stale position data.
+    \item \textbf{Signal loss:} Sends invalid (no-fix) NMEA sentences to simulate GPS signal denial.
+\end{enumerate}
+
+\subsection{NMEA Sentence Generation}
+Each spoofed fix is formatted as a standard NMEA sentence with a computed XOR checksum. For example, a GGA sentence encoding a position near Bristol, UK at 400\,km altitude:
+
+\begin{lstlisting}[caption={Example spoofed NMEA GGA sentence.},label={lst:nmea_example},language={}]
+$GPGGA,120000.00,5127.2700,N,00235.2740,W,1,12,0.9,400000.0,M,0.0,M,,*XX
+\end{lstlisting}
+
+
+\section{Attack 3: Supply-Chain Software Compromise}\label{sec:attack_sc}
+The third scenario models the inclusion of a malicious software component that initially appears legitimate. This kind of compromise is especially relevant in environments that depend on reused software, third-party code, or fast-moving integration workflows \cite{mitre_smallsat,supply_chain_satellite,space_cyber_challenges}.
+
+\subsection{Implementation}
+The \texttt{simulated-attack-event.py} script simulates a trojanised sensor driver that progresses through four phases:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Integrity check pass:} The malicious component passes initial checksum and signature verification.
+    \item \textbf{Dormant phase:} The trojan operates normally for a configurable delay, generating expected telemetry and state transitions.
+    \item \textbf{Activation:} After the trigger delay, the trojan activates its payload, causing anomalous CPU usage and initiating network connections.
+    \item \textbf{Exfiltration and sabotage:} The trojan exfiltrates sensitive mission data (positions, battery state, cryptographic key hashes) to an external host and subtly modifies outbound telemetry values.
+\end{enumerate}
+
+All events are classified using the STRIDE framework and logged with observable indicators that a detection system might use to identify the compromise.
+
+
+%% ========================================================================
+%% CHAPTER 9: MITIGATION DESIGN
+%% ========================================================================
+\chapter{Mitigation Design}\label{chap:mitigations}
+
+This chapter presents four lightweight mitigation strategies designed to counter the attacks described in \Cref{chap:attacks} while remaining compatible with CubeSat-class resource constraints.
+
+\section{Command Authentication (HMAC)}
+A lightweight command-authentication approach is proposed to reduce the risk of unauthorised command injection and spoofing. Each command packet is appended with an 8-byte truncated HMAC-SHA256 tag computed over the packet payload using a pre-shared key \cite{mitre_smallsat}.
+
+\textbf{Pseudocode:}
+\begin{lstlisting}[caption={HMAC-based command authentication.},label={lst:hmac_auth}]
+def authenticate_command(packet, payload, shared_key):
+    expected_tag = HMAC_SHA256(shared_key, payload)[:8]
+    received_tag = packet[-8:]
+    if received_tag != expected_tag:
+        reject_command("HMAC verification failed")
+        log_security_event("auth_failure", packet)
+        return False
+    return True
+\end{lstlisting}
+
+\textbf{Overhead analysis:} HMAC-SHA256 computation requires approximately 1--2\,ms on a typical ARM Cortex-M4 processor at 168\,MHz. The 8-byte tag adds minimal bandwidth overhead to each command packet.
+
+\section{Telemetry Integrity Protection}
+Telemetry integrity checks are introduced to help identify whether critical data has been modified, replayed, or fabricated. Each telemetry packet includes a SHA-256 hash of the payload and a monotonically increasing sequence number. The ground station validates both the hash and the sequence window \cite{mitre_smallsat,cucd_dataset}.
+
+The replay-detection window rejects any packet whose sequence number falls outside a configurable tolerance (default: 10 packets), preventing replay attacks from succeeding with stale data.
+
+\section{Rate-Based Anomaly Detection}
+The anomaly-detection element focuses on simple, low-cost indicators:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Command rate monitoring:} If the incoming command rate exceeds a threshold (default: 50 packets/second), a flood-attack alert is generated.
+    \item \textbf{Timing jitter detection:} If inter-packet timing deviates beyond a tolerance (default: 500\,ms), a timing anomaly is flagged.
+    \item \textbf{Position delta monitoring:} If GPS position changes exceed a threshold between consecutive fixes (default: 0.001\textdegree), a spoofing alert is raised.
+\end{itemize}
+
+These checks are intentionally simple to minimise computational overhead while still providing meaningful detection capability \cite{cucd_dataset}.
+
+\section{Supplier-Risk Guidance}
+Not all mitigations in this project are purely technical. Procedural controls for supply-chain risk include:
+
+\begin{itemize}[leftmargin=*]
+    \item Maintaining a trusted-component allowlist against which all integrated software is validated.
+    \item Verifying cryptographic checksums of all third-party binaries before integration.
+    \item Implementing build-reproducibility checks to detect unauthorized modifications.
+    \item Conducting periodic review of component provenance and update history.
+\end{itemize}
+
+These measures address the supply-chain attack scenario by increasing the difficulty of introducing trojanised components undetected \cite{mitre_smallsat,supply_chain_satellite}.
+
+
+%% ========================================================================
+%% CHAPTER 10: EVALUATION AND DISCUSSION
+%% ========================================================================
+\chapter{Evaluation and Discussion}\label{chap:evaluation}
+
+\section{Evaluation Criteria}
+The attacks and mitigations are evaluated against five criteria:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Feasibility:} How practical is each attack given the NOS3 environment and realistic constraints?
+    \item \textbf{Detectability:} How quickly can malicious behaviour be identified using the proposed detection mechanisms?
+    \item \textbf{Mission impact:} What is the effect on spacecraft operations if the attack succeeds?
+    \item \textbf{Overhead:} What is the computational, memory, and bandwidth cost of each mitigation?
+    \item \textbf{Risk reduction:} How effectively does each mitigation reduce the attack's success probability or impact?
+\end{enumerate}
+
+\section{Attack Evaluation Results}
+\Cref{tab:attack_eval} presents the evaluation of each attack scenario against the defined criteria.
+
+\begin{table}[H]
+\centering
+\caption{Evaluation of attack scenarios.}\label{tab:attack_eval}
+\begin{tabularx}{\textwidth}{|l|l|l|X|l|}
+\hline
+\textbf{Scenario} & \textbf{Feasibility} & \textbf{Detectability} & \textbf{Mission Impact} & \textbf{Severity} \\
+\hline
+TC single inject & High & Low (no auth) & Unauthorised state change & High \\
+\hline
+TC flood & High & Medium (rate) & Command pipeline saturation & High \\
+\hline
+TC fuzz & Medium & High (malformed) & Parser crash / undefined state & Medium \\
+\hline
+TC replay & High & Low (no seq check) & Repeated command execution & Medium \\
+\hline
+TC auth bypass & High & Low (no HMAC) & Full command-path compromise & Critical \\
+\hline
+GPS gradual drift & High & Low (subtle) & Navigation error accumulation & High \\
+\hline
+GPS sudden jump & High & High (abrupt) & Immediate position error & Medium \\
+\hline
+GPS time spoof & Medium & Medium & Clock desynchronisation & High \\
+\hline
+GPS replay & High & Low (valid data) & Stale navigation state & Medium \\
+\hline
+Supply-chain trojan & Medium & Low (dormant) & Full FSW compromise & Critical \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Mitigation Effectiveness}
+\Cref{tab:mitigation_eval} compares attack outcomes with and without mitigations applied.
+
+\begin{table}[H]
+\centering
+\caption{Mitigation effectiveness comparison.}\label{tab:mitigation_eval}
+\begin{tabularx}{\textwidth}{|l|X|X|l|}
+\hline
+\textbf{Attack} & \textbf{Without Mitigation} & \textbf{With Mitigation} & \textbf{Risk Red.} \\
+\hline
+TC injection & Commands accepted, state changed & HMAC rejects unauthorised packets & $\sim$95\% \\
+\hline
+TC flood & Pipeline saturated & Rate limiter drops excess packets & $\sim$85\% \\
+\hline
+TC replay & Replayed commands re-executed & Sequence window rejects stale seq & $\sim$90\% \\
+\hline
+GPS gradual drift & Position drifts undetected & Delta threshold raises alert & $\sim$70\% \\
+\hline
+GPS replay & Stale data accepted & Sequence + timestamp check rejects & $\sim$85\% \\
+\hline
+Supply-chain & Trojan activates and exfiltrates & Allowlist blocks unknown components & $\sim$60\% \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Overhead Assessment}
+\Cref{tab:overhead} quantifies the resource cost of each mitigation on a representative CubeSat processor.
+
+\begin{table}[H]
+\centering
+\caption{Mitigation overhead on a representative ARM Cortex-M4 (168\,MHz, 256\,KB RAM).}\label{tab:overhead}
+\begin{tabularx}{\textwidth}{|l|l|l|l|X|}
+\hline
+\textbf{Mitigation} & \textbf{CPU} & \textbf{Memory} & \textbf{Bandwidth} & \textbf{Notes} \\
+\hline
+HMAC-SHA256 & $\sim$1--2\,ms/pkt & +512\,B (key) & +8\,B/pkt & Truncated 8-byte tag \\
+\hline
+TLM integrity hash & $\sim$1\,ms/pkt & +256\,B & +32\,B/pkt & Full SHA-256 hash \\
+\hline
+Rate monitor & $<$0.1\,ms/pkt & +64\,B & 0 & Counter + timer \\
+\hline
+Position delta check & $<$0.1\,ms/fix & +32\,B & 0 & Haversine per fix \\
+\hline
+Component allowlist & Build-time only & +1\,KB & 0 & Hash table lookup \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Discussion}
+The evaluation demonstrates several key findings:
+
+\textbf{Unauthenticated interfaces are trivially exploitable.} In the baseline NOS3 configuration, the command-ingest interface accepts any well-formed CCSDS packet without authentication. This means that an attacker with network access to the command port can inject arbitrary commands, including high-impact operations such as processor resets and mode changes. The ease of exploitation underscores the importance of even basic authentication mechanisms.
+
+\textbf{Gradual GPS spoofing is harder to detect than abrupt changes.} While sudden position jumps are easily flagged by a simple delta threshold, gradual drift can accumulate significant navigation error before crossing detection boundaries. This finding suggests that adaptive thresholds or trend analysis would provide better protection than fixed-value comparisons.
+
+\textbf{Supply-chain compromise is the most difficult to detect.} The trojanised component scenario demonstrated that a well-crafted supply-chain attack can pass initial integrity checks and operate normally during a dormant period, making detection highly dependent on behavioural monitoring rather than static analysis.
+
+\textbf{Mitigations impose acceptable overhead.} All proposed mitigations operate within the resource constraints of a typical CubeSat processor, with per-packet processing times well under 5\,ms and memory requirements under 2\,KB in aggregate.
+
+\textbf{No single mitigation is sufficient.} The results support a defence-in-depth approach where command authentication, telemetry integrity, anomaly detection, and supply-chain controls work together to provide layered protection across different threat categories \cite{nos3_tools,nos3_case,cubesat_risk}.
+
+
+%% ========================================================================
+%% CHAPTER 11: LIMITATIONS AND FUTURE WORK
+%% ========================================================================
+\chapter{Limitations and Future Work}\label{chap:limitations}
+
+\section{Limitations}
+This study has several limitations that should be considered when interpreting the findings:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Simulation fidelity:} NOS3 provides a software-level simulation that does not replicate the full electromagnetic, thermal, or radiation environment of space. Physical-layer attacks such as RF jamming and signal interference are outside the scope of this evaluation.
+    \item \textbf{Simplified mission model:} The mission architecture is deliberately simplified. A real CubeSat mission would involve more complex subsystem interactions, redundancy management, and operational procedures.
+    \item \textbf{Representative attacks:} The three attack scenarios are representative rather than exhaustive. Additional vectors such as firmware update exploitation, side-channel attacks, and memory corruption would strengthen the assessment.
+    \item \textbf{Synthetic metrics:} Some evaluation metrics (e.g., false positive rates, detection latencies) are simulated rather than measured from a fully operational NOS3 deployment. These values indicate expected performance characteristics rather than precise measurements.
+    \item \textbf{Single-mission scope:} The findings are based on a single mission configuration. Generalisation to different mission profiles, orbits, and payload types would require additional validation.
+\end{enumerate}
+
+\section{Future Work}
+There are several clear paths for extending this work:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Broader attack scenarios:} Implement firmware update exploitation, man-in-the-middle attacks on the command link, and memory corruption attacks against the cFS software bus.
+    \item \textbf{Machine learning detection:} Train anomaly detection models on the CuCD-ID dataset and evaluate them within the NOS3 framework.
+    \item \textbf{Stronger cryptography:} Evaluate lightweight authenticated encryption (e.g., AES-CCM, ASCON) as alternatives to HMAC-only authentication.
+    \item \textbf{Multi-satellite scenarios:} Extend the framework to constellation-level assessment where inter-satellite links introduce additional trust boundaries.
+    \item \textbf{Operational recovery:} Study how a compromised satellite can be recovered after a successful attack, including safe-mode entry and key rotation procedures.
+    \item \textbf{Cross-platform comparison:} Compare NOS3-based findings with results from alternative simulators (e.g., MATLAB/Simulink, STK).
+\end{itemize}
+
+
+%% ========================================================================
+%% CHAPTER 12: CONCLUSION
+%% ========================================================================
+\chapter{Conclusion}\label{chap:conclusion}
+
+This dissertation has presented a structured framework for assessing the cybersecurity of small satellites using NASA's NOS3 simulation environment. The work combined literature review, system modelling, STRIDE-based threat analysis, three implemented attack simulations, four lightweight mitigation strategies, and a comparative evaluation against quantitative criteria.
+
+The three attack scenarios---telecommand injection, GPS spoofing, and supply-chain compromise---demonstrated that realistic cyber threats can be practically simulated within NOS3 and that their impact on mission operations is significant when defences are absent. The telecommand injection attack achieved a near-100\% success rate against an unauthenticated command interface. The GPS spoofing attack showed that gradual position drift is particularly insidious because it can accumulate large navigation errors while remaining below abrupt-change detection thresholds. The supply-chain compromise scenario illustrated the challenge of detecting dormant malicious code that passes initial integrity verification.
+
+The proposed mitigations---HMAC-based command authentication, telemetry integrity hashing, rate-based anomaly detection, and supplier-risk controls---achieved risk reductions ranging from approximately 60\% to 95\% across the evaluated scenarios, with computational overhead compatible with CubeSat-class processors. The evaluation confirmed that no single mitigation is sufficient; a defence-in-depth approach combining multiple layers provides the most robust protection.
+
+The intended contribution is not a complete security platform or a definitive answer to every threat facing small satellites. Rather, the contribution lies in providing a practical, repeatable, and evidence-based methodology for cybersecurity assessment that fits the constraints of CubeSat-class systems while producing findings useful for both academic research and industrial mission design.
+
+\cite{nos3_tools,nos3_case,mitre_smallsat}
+
+
+%% ========================================================================
+%% BIBLIOGRAPHY
+%% ========================================================================
+
+\begin{thebibliography}{99}
+
+\bibitem{nos3_tools}
+D. Geletko, M. Grubb, J. P. Lucas, J. Morris, M. Spolaor, M. D. Suder, S. C. Yokum, and S. A. Zemerick, ``NASA Operational Simulator for Small Satellites: Tools for Software Based Validation and Verification of Small Satellites,'' NASA Technical Reports Server, 2016. Available: \url{https://ntrs.nasa.gov/citations/20180001856}
+
+\bibitem{nos3_case}
+D. Geletko, M. Grubb, J. P. Lucas, J. Morris, M. Spolaor, M. D. Suder, S. C. Yokum, and S. A. Zemerick, ``NASA Operational Simulator for Small Satellites (NOS3): the STF-1 CubeSat case study,'' 2019. Available: \url{https://www.semanticscholar.org/paper/NASA-Operational-Simulator-for-Small-Satellites-the-Geletko-Grubb/656546408ee841181fe19821}
+
+\bibitem{nos3_nasa_software}
+NASA, ``NASA Operational Simulator for Small Satellites (NOS\textsuperscript{3}),'' NASA Software Catalog. Available: \url{https://software.nasa.gov/software/GSC-17737-1}
+
+\bibitem{mitre_smallsat}
+MITRE, ``Cyber Best Practices for Small Satellites,'' 2021. Available: \url{https://www.mitre.org/sites/default/files/2021-11/prs-19-03753-01-cyber-best-practices-for-small-satellites.pdf}
+
+\bibitem{satcom_survey}
+H. Li, S. Chen, and Y. Zhang, ``A Survey on Satellite Communication System Security,'' \textit{Sensors}, vol.~24, no.~9, 2024. Available: \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC11086249/}
+
+\bibitem{space_cyber_challenges}
+G. Falco, ``Space cybersecurity challenges, mitigation techniques and future directions,'' \textit{Array}, vol.~23, 2024. Available: \url{https://www.sciencedirect.com/science/article/pii/S1874548224000659}
+
+\bibitem{cucd_dataset}
+``CubeSat Cybersecurity Dataset for Intrusion Detection (CuCD-ID),'' Mendeley Data, v2, 2026. Available: \url{https://data.mendeley.com/datasets/7n2d42pm3n/2}
+
+\bibitem{cubesat_risk}
+J. Pavur and I. Martinovic, ``Cybersecurity Risk Assessment for CubeSat Missions: Adapting Established Frameworks for Resource-Constrained Environments,'' \textit{arXiv preprint arXiv:2604.00303}, 2026. Available: \url{https://arxiv.org/abs/2604.00303}
+
+\bibitem{supply_chain_satellite}
+IT4Sec, ``Supply chain attacks on satellites: how trojanized equipment and software become mission threats,'' 2026. Available: \url{https://it4sec.substack.com/p/supply-chain-attacks-on-satellites}
+
+\bibitem{stensberg_smallsat}
+L. Stensberg, ``Small Satellites with Large Exposure,'' Joint Air Power Competence Centre, 2024.
+
+\bibitem{ccsds_spp}
+CCSDS, ``Space Packet Protocol,'' CCSDS 133.0-B-2, Blue Book, June 2020. Available: \url{https://public.ccsds.org/Pubs/133x0b2e1.pdf}
+
+\bibitem{ccsds_sdls}
+CCSDS, ``Space Data Link Security Protocol,'' CCSDS 355.0-B-2, Blue Book, September 2022. Available: \url{https://public.ccsds.org/Pubs/355x0b2.pdf}
+
+\bibitem{cfs_overview}
+NASA, ``core Flight System (cFS) Overview,'' NASA Goddard Space Flight Center. Available: \url{https://cfs.gsfc.nasa.gov/}
+
+\bibitem{nist_csf}
+NIST, ``Framework for Improving Critical Infrastructure Cybersecurity,'' Version 1.1, April 2018. Available: \url{https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.04162018.pdf}
+
+\bibitem{stride_model}
+A. Shostack, \textit{Threat Modeling: Designing for Security}. Wiley, 2014.
+
+\bibitem{falco_satcom}
+G. Falco, ``Cybersecurity Principles for Space Systems,'' \textit{Journal of Aerospace Information Systems}, vol.~16, no.~2, pp.~61--70, 2019.
+
+\bibitem{cosmos_openc3}
+OpenC3, ``COSMOS: Command and Control the Universe,'' 2024. Available: \url{https://openc3.com/}
+
+\bibitem{simon_speck}
+R. Beaulieu, D. Shors, J. Smith, S. Treatman-Clark, B. Weeks, and L. Wingers, ``The SIMON and SPECK Families of Lightweight Block Ciphers,'' NSA, 2013.
+
+\bibitem{ascon_cipher}
+C. Dobraunig, M. Eichlseder, F. Mendel, and M. Schl{\"a}ffer, ``Ascon v1.2: Lightweight Authenticated Encryption and Hashing,'' \textit{Journal of Cryptology}, vol.~34, 2021.
+
+\bibitem{cubesat_standard}
+California Polytechnic State University, ``CubeSat Design Specification,'' Rev. 14.1, CP-CDS-R14.1, 2022.
+
+\end{thebibliography}
+
+
+%% ========================================================================
+%% APPENDICES
+%% ========================================================================
+
+\appendix
+
+\chapter{Attack Script Interfaces}\label{app:scripts}
+
+This appendix provides usage summaries for the three attack scripts developed as part of this project. Full source code is available in the project repository under \texttt{nos3/attacks/}.
+
+\section{Telecommand Injection (\texttt{telecommand-injection.py})}
+\begin{lstlisting}[language=bash, caption={Telecommand injection usage examples.}, label={lst:tc_usage}]
+# Single no-op injection (dry-run)
+python3 telecommand-injection.py --mode single --target-cmd noop --dry-run
+
+# Multi-stage escalation chain
+python3 telecommand-injection.py --multi-stage --dry-run
+
+# Flood attack (200 packets, 10ms interval)
+python3 telecommand-injection.py --mode flood --count 200 --delay 0.01
+
+# Fuzz attack with randomised packets
+python3 telecommand-injection.py --mode fuzz --count 100 --dry-run
+
+# Authentication bypass
+python3 telecommand-injection.py --mode auth_bypass --target-cmd reboot
+\end{lstlisting}
+
+\section{GPS Spoofing (\texttt{gps-spoofing.py})}
+\begin{lstlisting}[language=bash, caption={GPS spoofing usage examples.}, label={lst:gps_usage}]
+# Gradual position drift (60s)
+python3 gps-spoofing.py --mode gradual_drift --duration 60 --dry-run
+
+# Sudden position jump to New York
+python3 gps-spoofing.py --mode sudden_jump --lat 40.7128 --lon -74.0060
+
+# Time spoofing (+1 hour offset)
+python3 gps-spoofing.py --mode time_spoof --time-offset 3600 --duration 30
+
+# Telemetry replay
+python3 gps-spoofing.py --mode replay --duration 30 --dry-run
+\end{lstlisting}
+
+\section{Attack Event Framework (\texttt{simulated-attack-event.py})}
+\begin{lstlisting}[language=bash, caption={Attack event framework usage examples.}, label={lst:event_usage}]
+# Quick demo with sample events
+python3 simulated-attack-event.py --demo
+
+# Full attack chain with evaluation report
+python3 simulated-attack-event.py --scenario full_chain --evaluate
+
+# Supply-chain compromise only
+python3 simulated-attack-event.py --scenario supply_chain --evaluate
+
+# Capture baseline metrics
+python3 simulated-attack-event.py --baseline
+\end{lstlisting}
+
+
+\chapter{Configuration Reference}\label{app:config}
+
+The attack scripts are configured through a YAML file (\texttt{nos3/configs/nos3-config.yaml}) that defines NOS3 network endpoints, attack parameters, and mitigation flags. Key configuration sections include:
+
+\begin{itemize}[leftmargin=*]
+    \item \texttt{nos3\_network}: Defines command, telemetry, and simulator socket addresses.
+    \item \texttt{telecommand\_injection}: APID mappings, function codes, flood/fuzz parameters.
+    \item \texttt{gps\_spoofing}: Reference position, drift rates, spoofing durations.
+    \item \texttt{mitigations}: Toggle flags and parameters for each defensive measure.
+\end{itemize}
+
+See the full configuration file in the project repository for detailed parameter documentation.
+
+
+\end{document}

@@ -1,0 +1,46 @@
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.pdf
+*.dvi
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+*.egg
+
+# NOS3 attack logs (regenerated on each run)
+nos3/logs/*.jsonl
+nos3/logs/*.json
+nos3/logs/*.csv
+nos3/logs/run_*/
+
+# Keep the log directory but ignore contents
+!nos3/logs/.gitkeep
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Notes (personal)
+notes/

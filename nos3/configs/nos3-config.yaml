@@ -1,0 +1,178 @@
+# =============================================================================
+# NOS3 Attack Simulation Configuration
+# =============================================================================
+# Configuration file for the cybersecurity assessment attack scripts.
+# Adjust network endpoints, attack parameters, and mitigation flags to match
+# your NOS3 deployment.
+#
+# Author : Shrivatsa Deshpande
+# Project: MSc Cyber Security – Cybersecurity Assessment of Small Satellites
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# NOS3 Network Endpoints
+# -----------------------------------------------------------------------------
+nos3_network:
+  # COSMOS command interface (CI_LAB UDP command ingest)
+  cmd_host: "127.0.0.1"
+  cmd_port: 5010
+
+  # COSMOS telemetry interface
+  tlm_host: "127.0.0.1"
+  tlm_port: 5011
+
+  # 42 Simulator GPS hardware-model socket
+  gps_sim_host: "127.0.0.1"
+  gps_sim_port: 4221
+
+  # cFS Software Bus message port (if applicable)
+  cfs_sb_host: "127.0.0.1"
+  cfs_sb_port: 1235
+
+# -----------------------------------------------------------------------------
+# Telecommand Injection Attack Settings
+# -----------------------------------------------------------------------------
+telecommand_injection:
+  log_dir: "../logs"
+
+  # cFS Application Process IDs (hex values)
+  apids:
+    noop:        0x1880
+    reset_ctrs:  0x1881
+    reboot:      0x1806
+    mode_change: 0x1882
+    tlm_enable:  0x1890
+    tlm_disable: 0x1891
+
+  # cFS command function codes
+  function_codes:
+    noop:        0
+    reset_ctrs:  1
+    reboot:      2
+    mode_change: 3
+    tlm_enable:  4
+    tlm_disable: 5
+
+  # HMAC key for authentication bypass tests (hex string, 32 bytes)
+  # Set to null/empty to disable HMAC in baseline (unauthenticated) mode
+  hmac_key: null
+
+  # Flood attack defaults
+  flood:
+    count: 200
+    delay_s: 0.01
+
+  # Fuzz attack defaults
+  fuzz:
+    iterations: 100
+    max_payload_bytes: 64
+
+  # Replay attack defaults
+  replay:
+    count: 5
+    delay_s: 2.0
+
+# -----------------------------------------------------------------------------
+# GPS Spoofing Attack Settings
+# -----------------------------------------------------------------------------
+gps_spoofing:
+  log_dir: "../logs"
+
+  # Reference "true" position (ground-test baseline)
+  ref_latitude: 51.4545
+  ref_longitude: -2.5879
+  ref_altitude: 400000.0    # metres (LEO orbit altitude)
+
+  # Gradual drift parameters
+  gradual_drift:
+    duration_s: 60
+    drift_rate_deg_per_s: 0.00001
+    heading_deg: 45.0
+    interval_s: 1.0
+
+  # Sudden jump target
+  sudden_jump:
+    target_lat: 40.7128
+    target_lon: -74.0060
+
+  # Time spoofing
+  time_spoof:
+    offset_s: 3600
+    duration_s: 30
+
+  # Replay
+  replay:
+    capture_file: null
+    duration_s: 30
+
+  # Signal loss / denial
+  signal_loss:
+    duration_s: 30
+
+# -----------------------------------------------------------------------------
+# Simulated Attack Events & Orchestration
+# -----------------------------------------------------------------------------
+attack_events:
+  log_dir: "../logs"
+  output_format: "jsonl"        # jsonl or csv
+
+  # Supply-chain compromise simulation
+  supply_chain:
+    trojan_trigger_delay_s: 10   # delay before trojan activates
+    exfil_interval_s: 5          # data exfiltration interval
+    exfil_target_host: "10.0.0.99"
+    exfil_target_port: 9999
+
+  # Baseline comparison
+  baseline:
+    capture_duration_s: 60
+    expected_tlm_rate_hz: 1.0
+    expected_cmd_success_rate: 1.0
+
+  # STRIDE classification for events
+  stride_mapping:
+    telecommand_injection: "Spoofing, Elevation of Privilege"
+    gps_spoofing: "Spoofing, Tampering"
+    telemetry_replay: "Spoofing, Repudiation"
+    supply_chain: "Tampering, Information Disclosure"
+    signal_denial: "Denial of Service"
+
+# -----------------------------------------------------------------------------
+# Mitigation Flags
+# -----------------------------------------------------------------------------
+# Toggle mitigations on/off for comparison runs (attack vs. mitigated)
+mitigations:
+  command_authentication:
+    enabled: false
+    hmac_algorithm: "sha256"
+    hmac_key: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    max_sequence_gap: 5
+
+  telemetry_integrity:
+    enabled: false
+    hash_algorithm: "sha256"
+    replay_window_s: 10
+
+  anomaly_detection:
+    enabled: false
+    rate_threshold_pps: 50       # packets per second
+    timing_jitter_ms: 500        # max acceptable jitter
+    position_delta_threshold_deg: 0.001
+
+  supply_chain_controls:
+    enabled: false
+    verify_checksums: true
+    trusted_component_list:
+      - "cfs_ci_lab"
+      - "cfs_to_lab"
+      - "cfs_sch_lab"
+      - "cfs_sample_app"
+
+# -----------------------------------------------------------------------------
+# Logging & Output
+# -----------------------------------------------------------------------------
+logging:
+  level: "INFO"                  # DEBUG, INFO, WARNING, ERROR
+  console: true
+  file: true
+  file_path: "../logs/attack-session.log"
