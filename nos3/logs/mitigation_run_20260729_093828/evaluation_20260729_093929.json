@@ -1,0 +1,12 @@
+{
+  "scenario": "full_chain",
+  "baseline_tlm_rate": 1.0,
+  "attack_tlm_rate": 0.3,
+  "mitigated_tlm_rate": 0.92,
+  "attack_detection_rate": 0.0,
+  "false_positive_rate": 0.0,
+  "avg_detection_latency_ms": 0.0,
+  "mission_impact_score": 0.104,
+  "mitigation_overhead_pct": 5.0,
+  "risk_reduction_pct": 0.0
+}

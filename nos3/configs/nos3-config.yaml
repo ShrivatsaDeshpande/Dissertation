@@ -143,24 +143,24 @@ attack_events:
 # Toggle mitigations on/off for comparison runs (attack vs. mitigated)
 mitigations:
   command_authentication:
-    enabled: false
+    enabled: true
     hmac_algorithm: "sha256"
     hmac_key: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
     max_sequence_gap: 5
 
   telemetry_integrity:
-    enabled: false
+    enabled: true
     hash_algorithm: "sha256"
     replay_window_s: 10
 
   anomaly_detection:
-    enabled: false
+    enabled: true
     rate_threshold_pps: 50       # packets per second
     timing_jitter_ms: 500        # max acceptable jitter
     position_delta_threshold_deg: 0.001
 
   supply_chain_controls:
-    enabled: false
+    enabled: true
     verify_checksums: true
     trusted_component_list:
       - "cfs_ci_lab"
